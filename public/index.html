@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Email Reminder App</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Email Reminder App</h1>
+  </header>
+
+  <main>
+    <section>
+      <h2>All Reminders</h2>
+      <table id="reminderTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Email</th>
+            <th>Scheduled At</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Add Reminder</h2>
+      <form id="reminderForm">
+        <label>Title:</label>
+        <input type="text" id="title" required>
+
+        <label>Message:</label>
+        <textarea id="message"></textarea>
+
+        <label>To Email:</label>
+        <input type="email" id="to_email" required>
+
+        <label>Schedule Date & Time:</label>
+        <input type="datetime-local" id="scheduled_at" required>
+
+        <button type="submit">Add Reminder</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Email Reminder App</p>
+  </footer>
+
+  <script>
+    const API_BASE = 'http://localhost:4000';
+
+    async function fetchReminders() {
+      const res = await fetch(`${API_BASE}/api/reminders`);
+      const data = await res.json();
+      const tbody = document.querySelector('#reminderTable tbody');
+      tbody.innerHTML = '';
+
+      data.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.title}</td>
+          <td>${r.to_email}</td>
+          <td>${new Date(r.scheduled_at).toLocaleString()}</td>
+          <td class="${r.sent ? 'sent' : 'pending'}">${r.sent ? 'Sent' : 'Pending'}</td>
+          <td><button onclick="deleteReminder(${r.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function deleteReminder(id) {
+      if (!confirm('Delete this reminder?')) return;
+      await fetch(`${API_BASE}/api/reminders/${id}`, { method: 'DELETE' });
+      fetchReminders();
+    }
+
+    document.getElementById('reminderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const message = document.getElementById('message').value.trim();
+      const to_email = document.getElementById('to_email').value.trim();
+      const scheduled_at = document.getElementById('scheduled_at').value;
+
+      if (!title || !to_email || !scheduled_at) {
+        alert('Please fill in all required fields.');
+        return;
+      }
+
+      await fetch(`${API_BASE}/api/reminders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, message, to_email, scheduled_at })
+      });
+
+      document.getElementById('reminderForm').reset();
+      fetchReminders();
+    });
+
+    fetchReminders();
+  </script>
+</body>
+</html>
